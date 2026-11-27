@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f3d44">
+<meta name="description" content="Spoor bromtonen, piepjes en andere geluiden op met de microfoon van je telefoon.">
+<title>Geluidspeurder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap head">
+    <div>
+      <h1>Geluidspeurder</h1>
+      <p class="sub">Zoek waar een geluid vandaan komt. Loop rond met je telefoon: hoe hoger de meter, hoe dichter bij de bron.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-live" aria-selected="true" aria-controls="live">Live</button>
+      <button role="tab" id="tab-rec" aria-selected="false" aria-controls="rec">Opnames</button>
+      <button role="tab" id="tab-help" aria-selected="false" aria-controls="help">Uitleg</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- LIVE -->
+<section id="live" class="view wrap" role="tabpanel">
+  <div class="controls">
+    <button class="btn" id="start" type="button">Microfoon starten</button>
+    <div class="chips" id="presets" role="group" aria-label="Frequentiebereik">
+      <button type="button" data-min="20" data-max="400" aria-pressed="true">Brom</button>
+      <button type="button" data-min="50" data-max="4000" aria-pressed="false">Algemeen</button>
+      <button type="button" data-min="1000" data-max="20000" aria-pressed="false">Fluittoon</button>
+    </div>
+    <label class="mini">van <input id="fmin" type="number" inputmode="numeric" value="20" min="5" max="20000"> tot <input id="fmax" type="number" inputmode="numeric" value="400" min="10" max="24000"> Hz</label>
+  </div>
+  <p class="note" id="livemsg">Tik op "Microfoon starten" en geef toestemming. Het werkt het best met de telefoon in je hand, onderkant (microfoon) naar voren.</p>
+
+  <div class="readout">
+    <div class="card">
+      <div class="lbl" id="flbl">Sterkste toon</div>
+      <div class="big" id="lfreq">– Hz</div>
+      <div class="row2">
+        <button class="btn ghost" id="lock" type="button" disabled>Volg deze toon</button>
+      </div>
+      <p class="desc" id="ldesc"></p>
+    </div>
+    <div class="card meterbox">
+      <div class="lbl">Sterkte van de toon <span id="lockinfo"></span></div>
+      <div class="big" id="llevel">– dB</div>
+      <div class="vmeter" aria-hidden="true"><i id="lbar"></i><b id="lhold"></b></div>
+      <div class="trend" id="trend" aria-live="polite">&nbsp;</div>
+      <form class="save" id="saveform">
+        <input id="ptname" placeholder="Naam meetpunt, bijv. achter koelkast" aria-label="Naam meetpunt" disabled>
+        <button class="btn" id="savept" disabled>Opslaan</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="fig spec"><canvas id="spec" aria-label="Live spectrum"></canvas></div>
+  <div class="fig wf"><canvas id="wf" aria-label="Spectrogram: tijd loopt naar beneden"></canvas></div>
+  <p class="lbl">Boven: spectrum nu. Onder: spectrogram, nieuwste bovenaan. Een constante brom is een rechte verticale streep.</p>
+
+  <h2>Meetpunten</h2>
+  <div class="rows" id="points"><div class="empty">Nog geen meetpunten. Volg een toon en sla op verschillende plekken een meetpunt op.</div></div>
+  <button class="btn ghost" id="clearpts" type="button" hidden>Meetpunten wissen</button>
+</section>
+
+<!-- OPNAMES -->
+<section id="rec" class="view wrap" role="tabpanel" hidden>
+  <p>Geen live microfoon mogelijk, of wil je rustig vergelijken? Neem op elke plek 10 seconden op met een dictafoon-app en upload de bestanden. De app zoekt de toon die in alle opnames zit en rangschikt de plekken.</p>
+  <div class="controls">
+    <label class="btn" for="files">Opnames kiezen</label>
+    <input id="files" class="vh" type="file" accept="audio/*,video/*,.m4a,.wav,.mp3,.aac,.ogg,.webm" multiple>
+    <button class="btn ghost" id="clearrec" type="button">Wissen</button>
+    <span class="note" id="recmsg">Nog geen opnames.</span>
+  </div>
+  <div class="readout">
+    <div class="card">
+      <div class="lbl">Gemeenschappelijke toon</div>
+      <div class="big" id="rfreq">– Hz</div>
+      <p class="desc" id="rdesc">Upload minstens één opname.</p>
+    </div>
+    <div class="fig rspec"><canvas id="rspec" aria-label="Spectrum van de opnames"></canvas></div>
+  </div>
+  <div class="legend" id="rlegend"></div>
+  <h2>Ranglijst</h2>
+  <div class="rows" id="rrows"><div class="empty">Nog geen opnames.</div></div>
+</section>
+
+<!-- UITLEG -->
+<section id="help" class="view wrap" role="tabpanel" hidden>
+  <div class="steps">
+    <div><b>1. Kies het bereik</b>Brom voor lage tonen (koelkast, trafo, pomp), Algemeen voor de meeste geluiden, Fluittoon voor piepende opladers en elektronica.</div>
+    <div><b>2. Vind de toon</b>Houd de telefoon stil waar je het geluid goed hoort. Bij "Sterkste toon" verschijnt de frequentie. Tik op "Volg deze toon".</div>
+    <div><b>3. Loop rond</b>De meter laat nu alleen de sterkte van die ene toon zien, dus ander geluid stoort minder. "Warmer" betekent dat je dichterbij komt.</div>
+    <div><b>4. Sla meetpunten op</b>Sla op elke plek een meetpunt op. De lijst zet het luidste punt bovenaan. Houd de telefoon steeds op dezelfde manier vast.</div>
+    <div><b>Snelle test</b>Verdenk je een apparaat? Haal de stekker eruit of zet de groep in de meterkast uit en kijk of de toon verdwijnt.</div>
+    <div><b>Beperkingen</b>Telefoonmicrofoons vangen weinig op onder ongeveer 50 Hz en de dB-waarden zijn niet geijkt. Vergelijk dus plekken met elkaar, niet met een norm.</div>
+  </div>
+  <h2>Instellingen</h2>
+  <label class="mini">Netfrequentie
+    <select id="mains"><option value="50">50 Hz (Europa)</option><option value="60">60 Hz (VS, deel Azië)</option></select>
+  </label>
+  <p class="lbl">Alle metingen blijven op je eigen toestel. Er wordt niets geüpload of opgeslagen buiten je browser.</p>
+</section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
